@@ -1,0 +1,288 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:"Source Sans 3","Source Sans Pro","Segoe UI","Trebuchet MS",sans-serif;font-weight:600;color:#2f5f8f;user-select:none;
+  background:linear-gradient(100deg,#3b76b3 0%,#4f8fc0 28%,#5aa5b4 55%,#4a9a8c 78%,#3f8c78 100%);
+}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+input,select{font:inherit;color:inherit}
+/* feste Bühne 1600x900, wird auf Fenstergröße skaliert */
+#app{position:fixed;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.abs{position:absolute}
+
+/* ---------- Hintergrund-Licht und Ringe ---------- */
+.glow{position:absolute;left:130px;top:-20px;width:960px;height:960px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(235,250,250,.95) 0%,rgba(190,232,236,.75) 35%,rgba(150,210,222,.25) 62%,rgba(150,210,222,0) 72%)}
+.ring{position:absolute;border-radius:50%;pointer-events:none}
+.ring.r1{left:464px;top:129px;width:612px;height:612px;border:76px solid rgba(255,255,255,.13);box-shadow:0 0 40px rgba(255,255,255,.18) inset}
+.ring.r2{left:170px;top:95px;width:700px;height:700px;border:2px solid rgba(255,255,255,.28)}
+.ring.r3{left:50px;top:285px;width:300px;height:300px;border:34px solid rgba(255,255,255,.10)}
+
+/* ---------- Oben links ---------- */
+.nametab{left:0;top:0;width:300px;height:44px;background:#fff;border-radius:0 0 24px 0;box-shadow:0 3px 8px rgba(0,40,80,.25);
+  display:flex;align-items:center;padding-left:96px;font-variant:small-caps;font-size:19px;letter-spacing:.5px;font-weight:700;color:#2f78c0}
+.nametab span{display:block;max-width:190px;overflow:hidden;white-space:nowrap;cursor:text;outline:none;border-radius:4px;padding:0 2px;user-select:text}
+.nametab span:focus{background:#e6f3fb;text-overflow:clip}
+.plumb{left:10px;top:6px;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff,#cfe2f0 70%);
+  border:3px solid #fff;box-shadow:0 3px 8px rgba(0,40,80,.35);display:grid;place-items:center}
+
+/* ---------- Oben rechts ---------- */
+.tbtn{border-radius:50%;background:radial-gradient(circle at 50% 30%,#ffffff,#d5e6ee);
+  border:2px solid #fff;box-shadow:0 3px 8px rgba(0,40,80,.3);display:grid;place-items:center;color:#5a7a92;transition:.15s}
+.tbtn:hover{transform:scale(1.08);color:#2f9ad0}
+
+/* ---------- Canvas ---------- */
+.canvas{z-index:1;isolation:isolate;left:290px;top:70px;width:480px;height:730px;border-radius:28px;border:2.5px dashed rgba(255,255,255,.55);overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));box-shadow:0 0 40px rgba(255,255,255,.25);transition:.15s}
+.canvas.over{border-color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.2));box-shadow:0 0 50px rgba(255,255,255,.7)}
+.floor{position:absolute;left:90px;bottom:4px;width:300px;height:50px;border-radius:50%;background:radial-gradient(ellipse,rgba(10,50,80,.38),rgba(10,50,80,0) 70%);pointer-events:none}
+.hint{position:absolute;left:0;right:0;top:46%;text-align:center;color:rgba(255,255,255,.9);font-size:17px;line-height:1.5;text-shadow:0 1px 3px rgba(0,50,80,.4);pointer-events:none}
+.canvas.hasbg .floor{display:none}
+.canvas.light{border-color:rgba(0,40,70,.28)}
+.canvas.light .hint{color:#5a7a92;text-shadow:none}
+.bgpick{width:296px;display:flex;gap:7px;align-items:center;justify-content:center}
+.sw{position:relative;width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,50,80,.4);cursor:pointer;padding:0;transition:transform .12s}
+.sw:hover{transform:scale(1.12)}
+.sw.on{transform:scale(1.2);box-shadow:0 0 0 3px #2fb6e6}
+.sw.glass{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.15))}
+.sw.rainbow{background:conic-gradient(#f55,#fd4,#5d5,#4cf,#a5f,#f55)}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#layer{position:absolute;inset:0}
+.ci{position:absolute;filter:drop-shadow(0 8px 6px rgba(0,40,70,.35));cursor:grab}
+.ci svg,.ci img{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+.ci:active{cursor:grabbing}
+#sel{position:absolute;display:none;pointer-events:none;z-index:99999;outline:2px dashed #fff;outline-offset:4px}
+#sel .hnd{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2fa8e0;pointer-events:auto;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#sel .hnd[data-c=nw]{left:-11px;top:-11px;cursor:nwse-resize}
+#sel .hnd[data-c=ne]{right:-11px;top:-11px;cursor:nesw-resize}
+#sel .hnd[data-c=sw]{left:-11px;bottom:-11px;cursor:nesw-resize}
+#sel .hnd[data-c=se]{right:-11px;bottom:-11px;cursor:nwse-resize}
+#sel .rline{position:absolute;left:50%;top:-30px;width:2px;height:26px;background:#fff;transform:translateX(-1px)}
+#sel .rh{position:absolute;left:50%;top:-44px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#2fa8e0;border:3px solid #fff;pointer-events:auto;cursor:grab;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+
+/* Werkzeugleiste für das markierte Teil */
+.tools{left:196px;top:320px;display:none;flex-direction:column;gap:8px;padding:12px 6px;border-radius:30px;background:rgba(255,255,255,.88);border:2px solid #fff;box-shadow:0 4px 12px rgba(0,50,80,.3)}
+.tools.on{display:flex}
+.tools button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#4f84a8;background:#e4f1f7;transition:.12s}
+.tools button:hover{background:#2fb6e6;color:#fff}
+.tools button[data-act=del]:hover{background:#e0605a}
+
+/* ---------- Rundes Menü ---------- */
+.rb{position:absolute;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .15s,box-shadow .15s;
+  background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.82),rgba(205,230,240,.5));
+  border:2px solid rgba(255,255,255,.9);box-shadow:0 0 14px rgba(255,255,255,.55),0 4px 8px rgba(0,60,90,.25)}
+.rb:hover{transform:scale(1.12);box-shadow:0 0 20px rgba(255,255,255,.95),0 4px 8px rgba(0,60,90,.25)}
+.rb svg{width:62%;height:62%;color:#fff;stroke:#9fb3c4;stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 0 1px #8ea6b8);pointer-events:none}
+.rb.sel{background:radial-gradient(circle at 50% 30%,#fff,#e8f4f8);box-shadow:0 0 22px rgba(255,255,255,.95),0 5px 10px rgba(0,60,90,.3)}
+#tip{position:absolute;z-index:500;pointer-events:none;padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.95);color:#2f5f8f;font-size:13px;font-weight:700;
+  box-shadow:0 3px 8px rgba(0,50,80,.3);transform:translate(-50%,-100%);display:none;white-space:nowrap}
+
+/* ---------- Rechtes Panel ---------- */
+.panel{left:1160px;top:52px;width:380px;height:752px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(238,247,247,.92),rgba(214,232,232,.88));
+  border:2px solid rgba(255,255,255,.8);box-shadow:0 8px 24px rgba(0,50,70,.3)}
+.tab{position:absolute;top:12px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(circle at 50% 30%,#fff,#d2e4ea);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,50,80,.3);transition:.15s}
+.tab:hover{transform:scale(1.1)}
+.tab.on{background:radial-gradient(circle at 50% 30%,#fffbd0,#ffd965);box-shadow:0 0 14px rgba(255,220,90,.9),0 2px 6px rgba(0,50,80,.3)}
+.tab svg{width:23px;height:23px;pointer-events:none}
+.arrow-up{position:absolute;top:-6px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:9px solid #4a8fd0;display:none}
+.ptitle{position:absolute;left:0;right:0;top:70px;text-align:center;font-variant:small-caps;font-size:19px;font-weight:700;letter-spacing:1.5px;color:#46698a}
+.ptitle small{font-size:14px;color:#7c9bb3;letter-spacing:.5px}
+.dice{position:absolute;right:14px;top:70px;color:#6c8ca4;transition:.15s}
+.dice:hover{color:#2f9ad0;transform:rotate(20deg)}
+.filter{position:absolute;left:12px;right:16px;top:102px;height:28px;border-radius:5px;background:linear-gradient(#a9c3cf,#bad0d8);border:0;outline:none;
+  color:#fff;font-size:13px;padding:2px 8px 0 30px;box-shadow:inset 0 1px 3px rgba(0,50,70,.3);user-select:text}
+.filter::placeholder{color:#e9f3f6}
+.gridwrap{position:absolute;left:12px;top:140px;width:358px;height:598px;overflow-y:auto;overflow-x:hidden;padding:4px 4px 10px 4px;margin-left:-4px}
+.gridwrap::-webkit-scrollbar{width:8px}
+.gridwrap::-webkit-scrollbar-thumb{background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(0,50,70,.15)}
+.grid{display:grid;grid-template-columns:repeat(3,108px);column-gap:12px;grid-auto-rows:142px;row-gap:9px;width:348px}
+.tile{position:relative;border-radius:6px;background:linear-gradient(180deg,#dbe9f0 0%,#c3d6e1 100%);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);cursor:pointer;transition:transform .12s}
+.tile:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 2px #fff,0 4px 8px rgba(0,50,70,.2)}
+.tile .it{position:absolute;left:50%;top:50%;width:86px;height:86px;transform:translate(-50%,-58%);filter:drop-shadow(0 4px 3px rgba(0,40,70,.28));pointer-events:none}
+.tile .it svg,.tile .it img{width:100%;height:100%;display:block;object-fit:contain}
+.tile .nm{position:absolute;left:0;right:0;bottom:0;padding:4px 4px 5px;text-align:center;font-size:11px;font-weight:700;color:#4b6a82;background:linear-gradient(transparent,rgba(255,255,255,.6));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.tile.on{box-shadow:0 0 0 3px #86d03e,0 0 10px rgba(134,208,62,.8)}
+.tile .tb{position:absolute;right:4px;top:4px;display:none;gap:4px}
+.tile:hover .tb{display:flex}
+.tile .tb button{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:#5a7a92;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tile .tb button:hover{background:#2fb6e6;color:#fff}
+.tile .tb button.d:hover{background:#e0605a}
+.tile.add{background:linear-gradient(180deg,#e4f8ff,#bfe6f5);box-shadow:inset 0 0 0 2px #7fcbe6;color:#2a8fbd;display:grid;place-items:center;text-align:center;font-size:12px;font-weight:800}
+.tile.add div{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px;pointer-events:none}
+.empty{grid-column:1 / 4;text-align:center;color:#6c8ca4;font-size:14px;padding:20px 10px;line-height:1.5}
+
+/* ---------- Unten ---------- */
+.rand{left:468px;top:846px;width:124px;height:54px;border-radius:28px 28px 0 0;background:linear-gradient(#e8f2f2,#cfe0e2);box-shadow:0 -2px 10px rgba(0,50,70,.25);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#5d7f94;padding-top:2px;transition:.15s}
+.rand:hover{background:linear-gradient(#f4fbfb,#dbeef0);color:#2f9ad0}
+.rot{position:absolute;filter:drop-shadow(0 3px 4px rgba(0,40,70,.4));cursor:pointer;transition:transform .12s}
+.rot:hover{transform:scale(1.1)}
+.cbtn{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#d6e4e8);border:2px solid #fff;box-shadow:0 3px 8px rgba(0,40,70,.35);display:grid;place-items:center;transition:.15s}
+.cbtn:hover{transform:scale(1.1)}
+
+/* ---------- Hinweis ---------- */
+#toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);padding:11px 24px;border-radius:26px;background:rgba(255,255,255,.96);color:#2f5f8f;font-weight:700;
+  box-shadow:0 6px 18px rgba(0,50,80,.35);opacity:0;pointer-events:none;transition:.25s;z-index:2000;font-size:15px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+
+/* ---------- Fenster ---------- */
+#modalRoot{position:absolute;inset:0;display:none;z-index:1000;background:rgba(25,70,100,.45);backdrop-filter:blur(5px);place-items:center}
+#modalRoot.on{display:grid}
+.mdl{width:860px;max-height:820px;border-radius:22px;background:linear-gradient(180deg,rgba(242,250,250,.97),rgba(218,235,235,.96));border:3px solid #fff;box-shadow:0 14px 40px rgba(0,40,70,.45);padding:22px 26px 20px;display:flex;flex-direction:column;gap:14px}
+.mdl.small{width:520px}
+.mdl.wide{width:1100px}
+.mhead{display:flex;align-items:center;justify-content:space-between}
+.mhead h2{font-variant:small-caps;font-size:24px;letter-spacing:1.5px;color:#46698a}
+.mclose{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#d6e4e8);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,40,70,.3);display:grid;place-items:center;color:#6f8796}
+.mclose:hover{color:#e0605a}
+.mbody{display:flex;gap:24px}
+.pv{width:340px;height:420px;border-radius:14px;position:relative;overflow:hidden;
+  background:repeating-conic-gradient(#e7f0f3 0% 25%,#fff 0% 50%) 0 0/20px 20px;box-shadow:inset 0 0 0 2px #fff,0 2px 6px rgba(0,50,70,.2);display:grid;place-items:center;color:#7c9bb3;text-align:center;font-size:15px}
+/* fest in den Rahmen eingepasst, damit auch hohe Fotos ganz zu sehen sind */
+.pv canvas,.pv img,.pv svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;padding:10px}
+.pv .busy{position:absolute;inset:0;background:rgba(255,255,255,.7);display:none;place-items:center;font-weight:700;color:#2f78c0}
+.pv.work .busy{display:grid}
+.col{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+.lbl{font-size:13px;font-weight:800;color:#5a7f98;margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase}
+.fld{width:100%;height:40px;border-radius:12px;border:2px solid #cfe3ec;background:#fff;padding:0 14px;font-size:16px;outline:none;user-select:text;color:#2f5f8f}
+.fld:focus{border-color:#2fb6e6}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:6px 14px;border-radius:18px;background:#e0eef4;color:#5f8aa5;font-weight:700;font-size:13px;transition:.12s}
+.chip.on{background:#2fb6e6;color:#fff}
+.btn{padding:10px 20px;border-radius:24px;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(#3cc1ee,#1f9fd1);box-shadow:0 3px 8px rgba(30,150,200,.45),inset 0 -2px 0 rgba(0,0,0,.12);transition:.12s;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn.alt{background:linear-gradient(#fff,#dff1fa);color:#2a8fbd;box-shadow:0 3px 8px rgba(40,100,140,.2),inset 0 0 0 2px #fff}
+.btn.green{background:linear-gradient(#a6ec4d,#5fbf12);box-shadow:0 3px 8px rgba(80,160,20,.45),inset 0 -2px 0 rgba(0,0,0,.12)}
+.btn.red{background:linear-gradient(#f08a84,#d9534d)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mfoot{display:flex;justify-content:flex-end;gap:12px}
+.tol{display:flex;align-items:center;gap:8px;font-size:13px;color:#5a7f98;font-weight:700}
+.tol input{width:110px}
+.note{font-size:12.5px;color:#7c9bb3;line-height:1.45}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,150px);gap:16px;max-height:640px;overflow-y:auto;padding:6px}
+.ocard{width:150px;cursor:pointer;text-align:center;position:relative}
+.ocard .mini{isolation:isolate;width:150px;height:228px;border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(180deg,#e9f6fa,#cfe6ee);box-shadow:inset 0 0 0 2px #fff,0 3px 8px rgba(0,50,70,.2);transition:.12s}
+.ocard:hover .mini{transform:translateY(-3px);box-shadow:inset 0 0 0 2px #2fb6e6,0 5px 12px rgba(0,50,70,.3)}
+.ocard .mini .inner{position:absolute;left:0;top:0;width:480px;height:730px;transform:scale(.3125);transform-origin:0 0}
+.ocard .oname{margin-top:6px;font-weight:800;font-size:14px;color:#46698a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ocard .odel{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.95);display:none;place-items:center;color:#6f8796;z-index:3}
+.ocard:hover .odel{display:grid}
+.ocard .odel:hover{background:#e0605a;color:#fff}
+
+/* ---------- Animationen ---------- */
+@keyframes popIn{0%{scale:.4;opacity:0}60%{scale:1.08;opacity:1}100%{scale:1;opacity:1}}
+@keyframes ringIn{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+@keyframes tileIn{from{translate:0 16px;scale:.92;opacity:0}to{translate:0 0;scale:1;opacity:1}}
+@keyframes titleIn{from{translate:0 -6px;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes mdlIn{from{scale:.88;translate:0 20px;opacity:0}to{scale:1;translate:0 0;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%{scale:1}40%{scale:1.18}100%{scale:1}}
+@keyframes greenGlow{from{box-shadow:0 0 0 0 rgba(134,208,62,.9)}to{box-shadow:0 0 0 3px #86d03e,0 0 10px rgba(134,208,62,.8)}}
+.ci.pop{animation:popIn .45s cubic-bezier(.34,1.4,.64,1) backwards;animation-delay:calc(var(--i,0)*70ms)}
+.rb.in{animation:ringIn .38s cubic-bezier(.34,1.5,.64,1) backwards;animation-delay:calc(var(--i)*28ms)}
+.rb.sel{animation:pulse .35s ease-out}
+.tile.anim{animation:tileIn .38s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i)*22ms)}
+.ptitle.flash{animation:titleIn .3s ease-out}
+#modalRoot.on{animation:fadeIn .2s ease-out}
+.mdl{animation:mdlIn .32s cubic-bezier(.34,1.3,.64,1)}
+.tab.on{animation:pulse .35s ease-out}
+.tbtn:active,.cbtn:active,.rand:active,.btn:active,.rot:active,.tools button:active{scale:.92}
+.tile:active{scale:.96}
+.rb:active{scale:.92}
+
+/* ---------- Touch (iPad) ---------- */
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
+.canvas{touch-action:none}
+@media (hover:none){
+  #tip{display:none !important}
+  .tile .tb,.ocard .odel{display:flex;align-items:center;justify-content:center}
+  .tile .tb button{width:28px;height:28px}
+  #sel .hnd{width:26px;height:26px}
+  #sel .hnd[data-c=nw]{left:-17px;top:-17px}
+  #sel .hnd[data-c=ne]{right:-17px;top:-17px}
+  #sel .hnd[data-c=sw]{left:-17px;bottom:-17px}
+  #sel .hnd[data-c=se]{right:-17px;bottom:-17px}
+  #sel .rline{top:-40px;height:36px}
+  #sel .rh{top:-64px;width:32px;height:32px;margin-left:-16px}
+}
+
+/* Auf dem iPad: Schatten-Filter, Unschärfe und Animationen kosten viel Leistung */
+@media (hover:none){
+  .ci,.tile .it,.rb svg,.rot{filter:none}
+  #modalRoot{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .ci.pop,.rb.in,.rb.sel,.tile.anim,.ptitle.flash,#modalRoot.on,.mdl,.tab.on{animation:none}
+  .tile,.rb,.canvas{transition:none}
+}
+
+/* ---------- Großes Layout (Bühne 1400x900, gut für Finger) ---------- */
+#app{width:1400px}
+.glow{left:-60px}
+.ring.r1{left:270px}.ring.r2{left:-24px}.ring.r3{left:-90px}
+.nametab{height:56px;font-size:23px;padding-left:92px}
+.canvas{left:96px;top:72px}
+.hint{font-size:21px}
+.tools{left:14px;top:270px;gap:12px}
+.tools button{width:56px;height:56px}
+.tools button svg{width:28px;height:28px}
+.tbtn svg{width:30px;height:30px}
+.bgpick{width:396px;gap:8px}
+.sw{width:36px;height:36px}
+.rand{left:230px;top:850px;width:160px;height:50px;font-size:16px;flex-direction:row;gap:8px}
+.cbtn{width:58px;height:58px}
+.cbtn svg{width:28px;height:28px}
+.rb .lb{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:-5px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.93);font-size:12px;line-height:15px;font-weight:800;color:#2f5f8f;white-space:nowrap;pointer-events:none}
+.panel{left:876px;top:76px;width:512px;height:756px}
+.tab{width:52px;height:52px}
+.tab svg{width:32px;height:32px}
+.ptitle{top:76px;font-size:25px}
+.ptitle small{font-size:18px}
+.dice{right:14px;top:72px;width:42px;height:42px}
+.dice svg{width:30px;height:30px}
+.filter{top:120px;height:44px;font-size:18px;border-radius:10px}
+.gridwrap{top:176px;width:494px;height:566px;-webkit-overflow-scrolling:touch}
+.grid{grid-template-columns:repeat(3,152px);grid-auto-rows:192px;column-gap:12px;row-gap:12px;width:480px}
+.tile .it{width:132px;height:132px}
+.tile .nm{font-size:15px}
+.tile.add{font-size:17px}
+.empty{font-size:18px}
+.tile .tb{left:5px;right:5px;top:5px;justify-content:space-between !important;flex-direction:row-reverse;pointer-events:none}
+.tile .tb button{width:40px;height:40px;pointer-events:auto}
+#toast{font-size:19px}
+.mdl{max-height:880px;overflow-y:auto;width:980px}
+.mdl.small{width:620px}.mdl.wide{width:1240px}
+.mclose{width:54px;height:54px}
+.lbl{font-size:15px}
+.fld{height:50px;font-size:19px}
+.chips{gap:9px}
+.chip{padding:11px 18px;font-size:16px;border-radius:24px}
+.btn{padding:15px 26px;font-size:17px;border-radius:30px}
+.tol{font-size:15px}.tol input{width:120px;height:36px}
+.ocard .odel{width:40px;height:40px}
+@media (hover:none){ .tile .tb button{width:44px;height:44px} }
+
+/* ---------- Radierer ---------- */
+.eraser{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(25,70,100,.55)}
+.eraser .mdl{width:1100px;overflow:hidden}
+.estage{position:relative;height:620px;border-radius:14px;overflow:hidden;display:grid;place-items:center;touch-action:none;cursor:crosshair;
+  background:repeating-conic-gradient(#b9d3dd 0% 25%,#e3eff3 0% 50%) 0 0/24px 24px}
+.estage canvas{display:block}
+.ebrush{position:absolute;display:none;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,60,100,.65)}
+.ebar{display:flex;align-items:center;gap:14px}
+.ebar .tol input{width:240px}
+.pv .busy{z-index:2;padding:20px;text-align:center}
+.btn:disabled{opacity:.45}
+.pv{height:370px}
+.mbody .btn{padding:12px 20px;font-size:16px}
+.pv .gen{width:100%}
+.pv .gen b{display:block;font-size:17px;line-height:1.35}
+.pv .gen .bar{height:18px;border-radius:10px;background:#cfe0ea;overflow:hidden;margin:14px 0 8px}
+.pv .gen .bar i{display:block;width:0;height:100%;background:linear-gradient(90deg,#3cc1ee,#7fd23a);transition:width .8s}
+.pv .busy{background:rgba(255,255,255,.92)}
+.rot.off{opacity:.35;pointer-events:none}
+.tools button[data-act=lock].on{background:#f4b63f;color:#fff}
+#layer .lk{position:absolute;z-index:99999;width:28px;height:28px;border-radius:50%;background:#f4b63f;border:2px solid #fff;color:#fff;display:grid;place-items:center;pointer-events:none}
+#layer .lk svg{width:16px;height:16px}
